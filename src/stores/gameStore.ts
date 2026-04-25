@@ -1,6 +1,21 @@
 import { defineStore } from 'pinia'
-import type { GameState, PlayerState, Shuriken, Level } from '@/types'
+import type { GameState, PlayerState, Shuriken, Level, Enemy } from '@/types'
 import { GAME_CONSTANTS } from '@/game/constants'
+
+const createLevelEnemies = (levelIndex: number): Enemy[] => {
+  const level = GAME_CONSTANTS.LEVELS[levelIndex]
+  return level.enemies.map((e, i) => ({
+    id: `enemy-${levelIndex}-${i}`,
+    position: { x: e.x, y: e.y },
+    health: GAME_CONSTANTS.ENEMY.HEALTH,
+    maxHealth: GAME_CONSTANTS.ENEMY.HEALTH,
+    patrolPath: e.patrol.map(p => ({ ...p })),
+    currentPathIndex: 0,
+    speed: GAME_CONSTANTS.ENEMY.SPEED,
+    isAlert: false,
+    direction: 'right' as const
+  }))
+}
 
 const createInitialLevels = (): Level[] => {
   return GAME_CONSTANTS.LEVELS.map((level, index) => ({
@@ -16,17 +31,7 @@ const createInitialLevels = (): Level[] => {
       moveSpeed: p.moveSpeed,
       moveRange: p.moveRange
     })),
-    enemies: level.enemies.map((e, i) => ({
-      id: `enemy-${index}-${i}`,
-      position: { x: e.x, y: e.y },
-      health: GAME_CONSTANTS.ENEMY.HEALTH,
-      maxHealth: GAME_CONSTANTS.ENEMY.HEALTH,
-      patrolPath: e.patrol.map(p => ({ ...p })),
-      currentPathIndex: 0,
-      speed: GAME_CONSTANTS.ENEMY.SPEED,
-      isAlert: false,
-      direction: 'right' as const
-    })),
+    enemies: createLevelEnemies(index),
     traps: level.traps.map((t, i) => ({
       id: `trap-${index}-${i}`,
       position: { x: t.x, y: t.y },
@@ -112,6 +117,7 @@ export const useGameStore = defineStore('game', {
         angle: 0,
         angularVelocity: 0
       }
+      this.levels[this.currentLevel].enemies = createLevelEnemies(this.currentLevel)
     },
 
     togglePause() {

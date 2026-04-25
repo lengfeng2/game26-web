@@ -35,12 +35,15 @@ class GameEngine {
     this.app.stage.addChild(this.gameContainer)
 
     this.store = useGameStore()
+    inputManager.init()
+    inputManager.update()
   }
 
   start() {
     if (this.isRunning) return
     this.isRunning = true
     this.lastTime = performance.now()
+    inputManager.update()
     this.render()
     this.gameLoop()
   }
@@ -399,12 +402,11 @@ class GameEngine {
     if (player.isSwinging && this.store.grappleHook.isActive) {
       const hook = this.store.grappleHook
       const pivotPoint = hook.targetPoint
-      const ropeLength = GAME_CONSTANTS.GRAPPLE.MAX_LENGTH
+      const ropeLength = hook.length > 0 ? hook.length : GAME_CONSTANTS.GRAPPLE.MAX_LENGTH
 
       const dx = position.x + GAME_CONSTANTS.PLAYER.WIDTH / 2 - pivotPoint.x
       const dy = position.y - pivotPoint.y
       const currentAngle = Math.atan2(dy, dx)
-      const currentDist = Math.sqrt(dx * dx + dy * dy)
 
       let angularVel = hook.angularVelocity || 0
 
@@ -425,7 +427,6 @@ class GameEngine {
 
       this.store.grappleHook.angle = newAngle
       this.store.grappleHook.angularVelocity = angularVel
-      this.store.grappleHook.length = ropeLength
 
       this.store.updatePlayerStamina(-GAME_CONSTANTS.PLAYER.SWING_STAMINA_COST * deltaTime)
 
@@ -561,6 +562,13 @@ class GameEngine {
       this.store.setGrappleHookTarget(closestPoint)
       this.store.setPlayerSwinging(true)
       this.store.updatePlayerStamina(-GAME_CONSTANTS.GRAPPLE.STAMINA_COST)
+
+      const dx = this.store.player.position.x + GAME_CONSTANTS.PLAYER.WIDTH / 2 - closestPoint.x
+      const dy = this.store.player.position.y - closestPoint.y
+      const initialAngle = Math.atan2(dy, dx)
+      this.store.grappleHook.angle = initialAngle
+      this.store.grappleHook.length = Math.sqrt(dx * dx + dy * dy)
+      this.store.grappleHook.angularVelocity = 0
     }
   }
 
@@ -731,7 +739,39 @@ class GameEngine {
   }
 
   private updateSprites() {
-    if (!this.store) return
+    if (!this.store || !this.gameContainer) return
+
+    this.store.currentLevelData.enemies.forEach((enemy) => {
+      if (!this.enemySprites.has(enemy.id)) {
+        const container = new PIXI.Container()
+        
+        const body = new PIXI.Graphics()
+        body.beginFill(0xcc3333)
+        body.drawRect(0, 15, GAME_CONSTANTS.ENEMY.WIDTH, GAME_CONSTANTS.ENEMY.HEIGHT - 15)
+        body.endFill()
+
+        const head = new PIXI.Graphics()
+        head.beginFill(0x882222)
+        head.drawCircle(GAME_CONSTANTS.ENEMY.WIDTH / 2, 12, 15)
+        head.endFill()
+
+        const eye = new PIXI.Graphics()
+        eye.beginFill(0xffff00)
+        const eyeX = enemy.direction === 'right' ? GAME_CONSTANTS.ENEMY.WIDTH / 2 + 5 : GAME_CONSTANTS.ENEMY.WIDTH / 2 - 5
+        eye.drawCircle(eyeX, 10, 4)
+        eye.endFill()
+
+        container.addChild(body)
+        container.addChild(head)
+        container.addChild(eye)
+
+        container.x = enemy.position.x
+        container.y = enemy.position.y
+
+        this.gameContainer!.addChild(container)
+        this.enemySprites.set(enemy.id, container)
+      }
+    })
 
     this.enemySprites.forEach((sprite, id) => {
       const enemy = this.store!.currentLevelData.enemies.find(e => e.id === id)
@@ -746,12 +786,43 @@ class GameEngine {
       }
     })
 
+    this.store.shurikens.forEach((shuriken) => {
+      if (!this.shurikenSprites.has(shuriken.id)) {
+        const sprite = new PIXI.Graphics()
+        
+        sprite.beginFill(0xc0c0c0)
+        for (let i = 0; i < 4; i++) {
+          const angle = (i * Math.PI) / 2
+          sprite.drawPolygon([
+            Math.cos(angle) * 15, Math.sin(angle) * 15,
+            Math.cos(angle + Math.PI / 4) * 5, Math.sin(angle + Math.PI / 4) * 5
+          ])
+        }
+        sprite.endFill()
+
+        sprite.beginFill(0x808080)
+        sprite.drawCircle(0, 0, 5)
+        sprite.endFill()
+
+        sprite.x = shuriken.position.x
+        sprite.y = shuriken.position.y
+
+        this.gameContainer!.addChild(sprite)
+        this.shurikenSprites.set(shuriken.id, sprite)
+      }
+    })
+
     this.shurikenSprites.forEach((sprite, id) => {
       const shuriken = this.store!.shurikens.find(s => s.id === id)
       if (shuriken) {
         sprite.x = shuriken.position.x
         sprite.y = shuriken.position.y
         sprite.rotation += 0.3
+      } else {
+        if (this.gameContainer) {
+          this.gameContainer.removeChild(sprite)
+          this.shurikenSprites.delete(id)
+        }
       }
     })
 

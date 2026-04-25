@@ -8,13 +8,29 @@ class InputManager {
   private mouseButtonsPressed: Set<number> = new Set()
   private mouseButtonsJustPressed: Set<number> = new Set()
   private mouseButtonsJustReleased: Set<number> = new Set()
+  private boundHandleKeyDown: (e: KeyboardEvent) => void
+  private boundHandleKeyUp: (e: KeyboardEvent) => void
+  private boundHandleMouseMove: (e: MouseEvent) => void
+  private boundHandleMouseDown: (e: MouseEvent) => void
+  private boundHandleMouseUp: (e: MouseEvent) => void
+  private isInitialized: boolean = false
 
   constructor() {
-    window.addEventListener('keydown', this.handleKeyDown.bind(this))
-    window.addEventListener('keyup', this.handleKeyUp.bind(this))
-    window.addEventListener('mousemove', this.handleMouseMove.bind(this))
-    window.addEventListener('mousedown', this.handleMouseDown.bind(this))
-    window.addEventListener('mouseup', this.handleMouseUp.bind(this))
+    this.boundHandleKeyDown = this.handleKeyDown.bind(this)
+    this.boundHandleKeyUp = this.handleKeyUp.bind(this)
+    this.boundHandleMouseMove = this.handleMouseMove.bind(this)
+    this.boundHandleMouseDown = this.handleMouseDown.bind(this)
+    this.boundHandleMouseUp = this.handleMouseUp.bind(this)
+  }
+
+  init() {
+    if (this.isInitialized) return
+    this.isInitialized = true
+    window.addEventListener('keydown', this.boundHandleKeyDown)
+    window.addEventListener('keyup', this.boundHandleKeyUp)
+    window.addEventListener('mousemove', this.boundHandleMouseMove)
+    window.addEventListener('mousedown', this.boundHandleMouseDown)
+    window.addEventListener('mouseup', this.boundHandleMouseUp)
   }
 
   private handleKeyDown(e: KeyboardEvent) {
@@ -85,11 +101,19 @@ class InputManager {
   }
 
   destroy() {
-    window.removeEventListener('keydown', this.handleKeyDown.bind(this))
-    window.removeEventListener('keyup', this.handleKeyUp.bind(this))
-    window.removeEventListener('mousemove', this.handleMouseMove.bind(this))
-    window.removeEventListener('mousedown', this.handleMouseDown.bind(this))
-    window.removeEventListener('mouseup', this.handleMouseUp.bind(this))
+    if (!this.isInitialized) return
+    this.isInitialized = false
+    window.removeEventListener('keydown', this.boundHandleKeyDown)
+    window.removeEventListener('keyup', this.boundHandleKeyUp)
+    window.removeEventListener('mousemove', this.boundHandleMouseMove)
+    window.removeEventListener('mousedown', this.boundHandleMouseDown)
+    window.removeEventListener('mouseup', this.boundHandleMouseUp)
+    this.keys = {}
+    this.justPressed = {}
+    this.justReleased = {}
+    this.mouseButtonsPressed.clear()
+    this.mouseButtonsJustPressed.clear()
+    this.mouseButtonsJustReleased.clear()
   }
 }
 
