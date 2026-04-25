@@ -346,9 +346,9 @@ class GameEngine {
 
     if (!this.store.isPaused && this.store.currentScene === 'game') {
       this.update(deltaTime)
+      inputManager.update()
     }
 
-    inputManager.update()
     requestAnimationFrame(() => this.gameLoop())
   }
 
@@ -471,15 +471,16 @@ class GameEngine {
       position.y += velocity.y * deltaTime
     }
 
-    const playerRect = {
-      x: position.x,
-      y: position.y,
-      width: GAME_CONSTANTS.PLAYER.WIDTH,
-      height: GAME_CONSTANTS.PLAYER.HEIGHT
-    }
-
     let isGrounded = false
-    platforms.forEach((platform) => {
+    
+    for (const platform of platforms) {
+      const playerRect = {
+        x: position.x,
+        y: position.y,
+        width: GAME_CONSTANTS.PLAYER.WIDTH,
+        height: GAME_CONSTANTS.PLAYER.HEIGHT
+      }
+      
       const platformRect = {
         x: platform.position.x,
         y: platform.position.y,
@@ -491,7 +492,7 @@ class GameEngine {
       position = { x: result.rect.x, y: result.rect.y }
       velocity = result.velocity
       if (result.isGrounded) isGrounded = true
-    })
+    }
 
     position.x = Physics.clamp(position.x, 0, GAME_CONSTANTS.CANVAS_WIDTH - GAME_CONSTANTS.PLAYER.WIDTH)
     if (position.y > GAME_CONSTANTS.CANVAS_HEIGHT) {

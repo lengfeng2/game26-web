@@ -18,7 +18,7 @@ const createInitialLevels = (): Level[] => {
     })),
     enemies: level.enemies.map((e, i) => ({
       id: `enemy-${index}-${i}`,
-      position: { ...e.x, y: e.y } as any,
+      position: { x: e.x, y: e.y },
       health: GAME_CONSTANTS.ENEMY.HEALTH,
       maxHealth: GAME_CONSTANTS.ENEMY.HEALTH,
       patrolPath: e.patrol.map(p => ({ ...p })),
